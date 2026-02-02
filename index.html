@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gold Calculator Pro</title>
+    
+    <!-- خطوط جوجل: Poppins للإنجليزية و Tajawal للعربية -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+    
+    <!-- مكتبة التصوير html2canvas -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+    <style>
+        /* 
+         * =========================================
+         *  CSS Variables (Light Mode Theme)
+         * =========================================
+         */
+        :root {
+            --bg-body: #f4f6f8;
+            --card-bg: #ffffff;
+            --input-bg: #f8f9fa;
+            --border-color: #e0e0e0;
+            --text-main: #2c3e50;
+            --text-muted: #7f8c8d;
+            
+            --primary-gold: #b8860b;
+            --gold-gradient: linear-gradient(135deg, #d4af37, #f3e5ab, #c5a028);
+            
+            --success: #27ae60;
+            --danger: #c0392b;
+            
+            --font-en: 'Poppins', sans-serif;
+            --font-ar: 'Tajawal', sans-serif;
+            --shadow: 0 4px 20px rgba(0,0,0,0.06);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            outline: none;
+        }
+
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            font-family: var(--font-en);
+            min-height: 100vh;
+            transition: all 0.3s ease;
+            padding-bottom: 50px; /* Added padding for bottom spacing */
+        }
+
+        body[dir="rtl"] {
+            font-family: var(--font-ar);
+            text-align: right;
+        }
+
+        /* 
+         * =========================================
+         *  Loading Screen
+         * =========================================
+         */
+        #loader-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #fff;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 0.8s ease, transform 0.8s ease;
+        }
+
+        .loader-logo {
+            width: 100px;
+            height: 100px;
+            background: var(--gold-gradient);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 25px rgba(212, 175, 55, 0.4);
+            animation: pulse 2s infinite;
+        }
+        
+        .loader-logo svg {
+            color: #fff;
+            width: 50px;
+            height: 50px;
+        }
+
+        .loader-text h1 {
+            font-size: 1.8rem;
+            color: var(--text-main);
+            margin-bottom: 5px;
+        }
+
+        .loader-text p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            font-weight: 600;
+        }
+
+        /* 
+         * =========================================
+         *  Main Layout
+         * =========================================
+         */
+        .app-container {
+            max-width: 500px;
+            margin: 0 auto;
+            padding: 20px;
+            padding-top: 40px;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.8s ease, transform 0.8s ease;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding: 0 5px;
+        }
+
+        .brand {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--text-main);
+        }
+        
+        .brand span { color: var(--primary-gold); }
+
+        .lang-btn {
+            background: transparent;
+            border: 2px solid var(--primary-gold);
+            color: var(--primary-gold);
+            padding: 6px 14px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: 700;
+            font-family: var(--font-en);
+            transition: all 0.3s ease;
+        }
+        
+        .lang-btn:hover {
+            background: var(--primary-gold);
+            color: #fff;
+        }
+
+        /* 
+         * =========================================
+         *  Form Styles
+         * =========================================
+         */
+        .card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: var(--shadow);
+            border: 1px solid #fff;
+        }
+
+        /* Toggle Switch */
+        .type-toggle {
+            display: flex;
+            background: var(--bg-body);
+            padding: 4px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            position: relative;
+        }
+
+        .type-option {
+            flex: 1;
+            text-align: center;
+            padding: 10px;
+            cursor: pointer;
+            z-index: 2;
+            font-weight: 600;
+            color: var(--text-muted);
+            transition: color 0.3s ease;
+        }
+
+        .type-option.active { color: #fff; }
+
+        .type-slider {
+            position: absolute;
+            top: 4px;
+            left: 4px;
+            width: calc(50% - 4px);
+            height: calc(100% - 8px);
+            background: var(--gold-gradient);
+            border-radius: 9px;
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 1;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        body[dir="rtl"] .type-slider { right: 4px; left: auto; }
+
+        /* Inputs */
+        .form-grid { display: grid; gap: 15px; }
+
+        label {
+            display: block;
+            margin-bottom: 6px;
+            color: var(--text-main);
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        input, select {
+            width: 100%;
+            background: var(--input-bg);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 12px 15px;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-family: inherit;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, select:focus {
+            border-color: var(--primary-gold);
+            background: #fff;
+        }
+
+        .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+
+        /* Buttons */
+        .btn-calc {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            background: var(--gold-gradient);
+            color: #fff;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            margin-top: 10px;
+            box-shadow: 0 4px 15px rgba(212, 175, 55, 0.3);
+            transition: transform 0.2s;
+        }
+        
+        .btn-calc:hover { transform: translateY(-2px); }
+        
+        .btn-reset {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border-color);
+            background: transparent;
+            color: var(--text-muted);
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: all 0.2s;
+        }
+        
+        .btn-reset:hover { background: #f0f0f0; color: var(--text-main); }
+
+        /* 
+         * =========================================
+         *  Detailed Report Section
+         * =========================================
+         */
+        #report-section {
+            display: none;
+            animation: fadeIn 0.5s ease-out;
+            border: 2px solid var(--primary-gold);
+        }
+
+        .report-header {
+            text-align: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px dashed #eee;
+        }
+
+        .report-header h2 { color: var(--primary-gold); font-size: 1.4rem; margin-bottom: 5px; }
+        .report-header span { color: var(--text-muted); font-size: 0.85rem; }
+
+        /* Detailed List Layout */
+        .report-list {
+            list-style: none;
+        }
+
+        .report-item-detail {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid #f0f0f0;
+            font-size: 0.95rem;
+        }
+
+        .report-item-detail:last-child { border-bottom: none; }
+
+        .r-label { color: var(--text-muted); font-weight: 500; }
+        .r-value { color: var(--text-main); font-weight: 700; }
+        
+        .highlight-row {
+            background-color: #fffbe6;
+            margin: 0 -15px;
+            padding: 12px 15px !important;
+            border-left: 4px solid var(--primary-gold);
+        }
+        
+        body[dir="rtl"] .highlight-row { border-left: none; border-right: 4px solid var(--primary-gold); }
+
+        .total-box {
+            background: var(--text-main);
+            color: #fff;
+            margin: 20px -25px -25px -25px;
+            padding: 20px 25px;
+            border-radius: 0 0 16px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .total-box .r-label { color: #ccc; }
+        .total-box .r-value { font-size: 1.4rem; color: #fff; }
+
+        /* Download Button - Outside Card for better spacing */
+        .btn-download {
+            width: 100%;
+            padding: 16px;
+            background: var(--text-main);
+            color: #fff;
+            border: none;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 30px; /* Increased margin to move it down */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            transition: transform 0.2s;
+        }
+
+        .btn-download:hover { transform: translateY(-2px); background: #000; }
+
+        /* Utilities */
+        .text-green { color: var(--success) !important; }
+        .text-red { color: var(--danger) !important; }
+        .hidden { display: none !important; }
+
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.4); } 70% { box-shadow: 0 0 0 20px rgba(212, 175, 55, 0); } 100% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0); } }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    </style>
+</head>
+<body>
+
+    <!-- 1. Loading Screen -->
+    <div id="loader-screen">
+        <div class="loader-logo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"></path><path d="M12 18V6"></path></svg>
+        </div>
+        <div class="loader-text">
+            <h1 data-i18n="appTitle">Gold Calculator</h1>
+            <p>BY ER 1991</p>
+        </div>
+    </div>
+
+    <!-- 2. Main App -->
+    <div class="app-container" id="appMain">
+        <header>
+            <div class="brand">ER<span>1991</span></div>
+            <button class="lang-btn" onclick="toggleLanguage()" id="langBtn">العربية</button>
+        </header>
+
+        <!-- Input Section -->
+        <section class="card">
+            <div class="type-toggle">
+                <div class="type-slider" id="typeSlider"></div>
+                <div class="type-option active" id="optSell" onclick="setTransactionType('Sell')" data-i18n="sell">Sell</div>
+                <div class="type-option" id="optBuy" onclick="setTransactionType('Buy')" data-i18n="buy">Buy</div>
+            </div>
+
+            <form id="calcForm">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label data-i18n="goldType">Gold Type</label>
+                        <input type="text" id="goldType" placeholder="e.g. Ring">
+                    </div>
+
+                    <div class="row-2">
+                        <div class="form-group">
+                            <label data-i18n="karat">Karat</label>
+                            <select id="karat">
+                                <option value="24">24</option>
+                                <option value="21" selected>21</option>
+                                <option value="18">18</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label data-i18n="weight">Weight (g)</label>
+                            <input type="number" id="grams" step="0.01" placeholder="0.00">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label data-i18n="priceGram">Price per Gram (Current)</label>
+                        <input type="number" id="pricePerGram" step="0.01" placeholder="0.00">
+                    </div>
+
+                    <!-- Sell Specific -->
+                    <div id="sellFields" class="form-grid hidden">
+                        <div class="form-group">
+                            <label data-i18n="purPrice">Price/G at Purchase</label>
+                            <input type="number" id="priceAtPurchase" step="0.01" placeholder="0.00">
+                        </div>
+                        <div class="form-group">
+                            <label data-i18n="totalPur">Total Purchase Value</label>
+                            <input type="number" id="totalPurchaseAmount" step="0.01" placeholder="0.00">
+                        </div>
+                    </div>
+
+                    <div class="row-2">
+                        <div class="form-group">
+                            <label data-i18n="commPercent">Comm. %</label>
+                            <input type="number" id="commPercent" step="0.01" placeholder="0.00" oninput="handleComm()">
+                        </div>
+                        <div class="form-group">
+                            <label data-i18n="commValue">Comm. Val.</label>
+                            <input type="number" id="commValue" step="0.01" placeholder="0.00" oninput="handleComm()">
+                        </div>
+                    </div>
+
+                    <button type="button" class="btn-calc" onclick="calculateAndShowReport()" data-i18n="calculate">Calculate</button>
+                    <button type="button" class="btn-reset" onclick="resetForm()" data-i18n="reset">Reset</button>
+                </div>
+            </form>
+        </section>
+
+        <!-- Detailed Report Section -->
+        <section id="report-section" class="card">
+            <div class="report-header">
+                <h2 data-i18n="reportTitle">Transaction Report</h2>
+                <span id="reportDate">Date: --/--/----</span>
+            </div>
+
+            <div class="report-list" id="reportListContent">
+                <!-- Content will be injected here via JS -->
+            </div>
+
+            <div class="total-box">
+                <span class="r-label" data-i18n="netTotal">Net Total</span>
+                <span class="r-value" id="repNetTotal">0.00</span>
+            </div>
+            
+            <!-- Button moved OUTSIDE card structure in HTML, positioned below -->
+        </section>
+
+        <!-- Download Button Section (Standalone) -->
+        <button class="btn-download hidden" id="downloadBtn" onclick="downloadReport()">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+            <span data-i18n="download">Download Report</span>
+        </button>
+    </div>
+
+    <!-- JS Logic -->
+    <script>
+        // 1. Language System (Updated Translations)
+        const translations = {
+            en: {
+                appTitle: "Gold Calculator", sell: "Sell", buy: "Buy",
+                goldType: "Gold Type", karat: "Karat", weight: "Weight (g)", 
+                priceGram: "Price per Gram (Current)",
+                purPrice: "Price/G at Purchase", 
+                totalPur: "Total Purchase Value", 
+                commPercent: "Comm. %", commValue: "Comm. Val.",
+                calculate: "Calculate", reset: "Reset", reportTitle: "Transaction Report", netTotal: "Net Total",
+                download: "Download Report", transaction: "Transaction", 
+                profitLoss: "Profit / Loss",
+                profitLossPct: "Profit/Loss (%)",
+                dateLabel: "Date"
+            },
+            ar: {
+                appTitle: "حاسبة الذهب", sell: "بيع", buy: "شراء",
+                goldType: "نوع الذهب", karat: "العيار", weight: "الوزن (جرام)", 
+                priceGram: "سعر الجرام الحالي",
+                purPrice: "سعر الجرام وقت الشراء", 
+                totalPur: "إجمالي قيمة الشراء", 
+                commPercent: "العمولة %", commValue: "قيمة العمولة",
+                calculate: "احسب الآن", reset: "إعادة تعيين", reportTitle: "تقرير العملية", netTotal: "الصافي النهائي",
+                download: "تحميل التقرير", transaction: "نوع العملية", 
+                profitLoss: "الربح / الخسارة",
+                profitLossPct: "النسبة المئوية للربح / الخسارة",
+                dateLabel: "التاريخ"
+            }
+        };
+
+        let currentLang = 'en';
+
+        function toggleLanguage() {
+            currentLang = currentLang === 'en' ? 'ar' : 'en';
+            const isRTL = currentLang === 'ar';
+            document.body.setAttribute('dir', isRTL ? 'rtl' : 'ltr');
+            document.body.style.fontFamily = isRTL ? 'var(--font-ar)' : 'var(--font-en)';
+            document.getElementById('langBtn').textContent = isRTL ? 'English' : 'العربية';
+            
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (translations[currentLang][key]) el.textContent = translations[currentLang][key];
+            });
+
+            // Update Date label if report is visible
+            if(document.getElementById('report-section').style.display === 'block') {
+                renderReportRows(lastCalculationData); // Re-render with new labels
+            }
+        }
+
+        // 2. UI Interactions
+        let transType = 'Sell';
+        function setTransactionType(type) {
+            transType = type;
+            document.getElementById('optSell').classList.toggle('active', type === 'Sell');
+            document.getElementById('optBuy').classList.toggle('active', type === 'Buy');
+            
+            const slider = document.getElementById('typeSlider');
+            if (currentLang === 'ar') {
+                slider.style.transform = type === 'Buy' ? 'translateX(-100%)' : 'translateX(0)';
+            } else {
+                slider.style.transform = type === 'Buy' ? 'translateX(100%)' : 'translateX(0)';
+            }
+
+            const sellFields = document.getElementById('sellFields');
+            sellFields.classList.toggle('hidden', type === 'Buy');
+            document.getElementById('report-section').style.display = 'none';
+            document.getElementById('downloadBtn').classList.add('hidden');
+        }
+
+        function handleComm() {
+            const p = document.getElementById('commPercent');
+            const v = document.getElementById('commValue');
+            if(document.activeElement === p && p.value !== '') v.value = '';
+            if(document.activeElement === v && v.value !== '') p.value = '';
+        }
+
+        function resetForm() {
+            document.getElementById('calcForm').reset();
+            document.getElementById('report-section').style.display = 'none';
+            document.getElementById('downloadBtn').classList.add('hidden');
+            setTransactionType('Sell');
+        }
+
+        // 3. Loader Logic
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                document.getElementById('loader-screen').style.opacity = '0';
+                document.getElementById('loader-screen').style.transform = 'translateY(-100%)';
+                const app = document.getElementById('appMain');
+                app.style.opacity = '1';
+                app.style.transform = 'translateY(0)';
+            }, 2000);
+        });
+
+        // 4. Calculation & Report Rendering
+        let lastCalculationData = null;
+
+        function calculateAndShowReport() {
+            const grams = parseFloat(document.getElementById('grams').value) || 0;
+            if (grams <= 0) { alert(currentLang === 'en' ? "Please enter weight" : "الرجاء إدخال الوزن"); return; }
+
+            const priceNow = parseFloat(document.getElementById('pricePerGram').value) || 0;
+            const goldType = document.getElementById('goldType').value || (currentLang === 'en' ? 'Gold' : 'ذهب');
+            const karat = document.getElementById('karat').value;
+            let commPct = parseFloat(document.getElementById('commPercent').value) || 0;
+            let commVal = parseFloat(document.getElementById('commValue').value) || 0;
+
+            // Logic
+            let totalCost = 0;
+            let netTotal = 0;
+            let profit = 0;
+            let profitPct = 0;
+            let calcPurPrice = 0; // Calculated price per gram at purchase
+
+            if (transType === 'Sell') {
+                const pricePurch = parseFloat(document.getElementById('priceAtPurchase').value) || 0;
+                const totalPurch = parseFloat(document.getElementById('totalPurchaseAmount').value) || 0;
+
+                if (pricePurch > 0) {
+                    totalCost = grams * pricePurch;
+                    calcPurPrice = pricePurch;
+                } else if (totalPurch > 0) {
+                    totalCost = totalPurch;
+                    calcPurPrice = totalPurch / grams; // Calculate price/g from total
+                }
+
+                if (commPct > 0) {
+                    commVal = grams * priceNow * (commPct / 100);
+                } else if (commVal > 0) {
+                    commPct = (commVal / (grams * priceNow)) * 100;
+                }
+
+                const gross = grams * priceNow;
+                netTotal = gross - commVal;
+                profit = netTotal - totalCost;
+                
+                if (totalCost > 0) {
+                    profitPct = (profit / totalCost) * 100;
+                }
+
+            } else {
+                // Buy
+                totalCost = grams * priceNow;
+                if (commPct > 0) {
+                    commVal = totalCost * (commPct / 100);
+                } else if (commVal > 0) {
+                    commPct = (commVal / totalCost) * 100;
+                }
+                netTotal = totalCost + commVal;
+            }
+
+            // Render Date
+            const dateOptions = currentLang === 'ar' 
+                ? { year: 'numeric', month: 'long', day: 'numeric', calendar: 'gregory' } 
+                : { year: 'numeric', month: 'long', day: 'numeric' };
+            document.getElementById('reportDate').textContent = 
+                `${translations[currentLang].dateLabel}: ${new Date().toLocaleDateString(currentLang === 'ar' ? 'ar-EG' : 'en-US', dateOptions)}`;
+
+            // Prepare Data Object
+            lastCalculationData = {
+                type: transType, goldType, karat, grams, priceNow, commPct, commVal, 
+                totalCost, netTotal, profit, profitPct, calcPurPrice
+            };
+
+            // Render List
+            renderReportRows(lastCalculationData);
+
+            // Show Sections
+            const sec = document.getElementById('report-section');
+            sec.style.display = 'block';
+            document.getElementById('downloadBtn').classList.remove('hidden');
+            sec.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function renderReportRows(data) {
+            const list = document.getElementById('reportListContent');
+            list.innerHTML = ''; // Clear
+
+            // Helper to create row
+            const addRow = (label, value, isHighlight = false, colorClass = '') => {
+                const div = document.createElement('div');
+                div.className = `report-item-detail ${isHighlight ? 'highlight-row' : ''}`;
+                div.innerHTML = `<span class="r-label">${label}</span><span class="r-value ${colorClass}">${value}</span>`;
+                return div;
+            };
+
+            // 1. Inputs
+            list.appendChild(addRow(translations[currentLang].transaction, data.type));
+            list.appendChild(addRow(translations[currentLang].goldType, data.goldType));
+            list.appendChild(addRow(translations[currentLang].karat, data.karat));
+            list.appendChild(addRow(translations[currentLang].weight, `${data.grams} g`));
+            list.appendChild(addRow(translations[currentLang].priceGram, data.priceNow.toFixed(2)));
+
+            // 2. Sell Specific: Price at Purchase (New Request)
+            if (data.type === 'Sell') {
+                list.appendChild(addRow(translations[currentLang].purPrice, data.calcPurPrice.toFixed(2)));
+            }
+
+            // 3. Commission (Always show)
+            list.appendChild(addRow(translations[currentLang].commPercent, `${data.commPct.toFixed(2)}%`));
+            list.appendChild(addRow(translations[currentLang].commValue, data.commVal.toFixed(2)));
+
+            // 4. Sell Specific: Total Purchase Value (Renamed) & Profit/Loss & Percentage
+            if (data.type === 'Sell') {
+                list.appendChild(addRow(translations[currentLang].totalPur, data.totalCost.toFixed(2), true));
+                
+                // Profit Value
+                const profitVal = data.profit.toFixed(2);
+                const profitColor = data.profit >= 0 ? 'text-green' : 'text-red';
+                list.appendChild(addRow(translations[currentLang].profitLoss, profitVal, true, profitColor));
+
+                // Profit Percentage (New Request)
+                const pctVal = `${data.profitPct.toFixed(2)}%`;
+                list.appendChild(addRow(translations[currentLang].profitLossPct, pctVal, true, profitColor));
+            }
+
+            // Update Total at bottom
+            document.getElementById('repNetTotal').textContent = data.netTotal.toFixed(2);
+        }
+
+        function downloadReport() {
+            // Capture only the card, exclude the download button
+            html2canvas(document.getElementById('report-section'), {
+                backgroundColor: '#ffffff',
+                scale: 2
+            }).then(canvas => {
+                const link = document.createElement('a');
+                link.download = `Gold-Report-${Date.now()}.png`;
+                link.href = canvas.toDataURL();
+                link.click();
+            });
+        }
+    </script>
+</body>
+</html>
